@@ -134,13 +134,13 @@ Then read the selected lens file and adopt its focus, lead personas, and rubric.
    proposed N changes`.
 6. **Write the run record** to `workflow-artifacts/assess-<concern>/<RUN_ID>/` (see the
    next section) so the report and evidence are durable, not just shown in chat.
-7. **Commit** the IPD and the run record, and NEVER push (commit-only; no remote changes).
-   They are committed deliverables by default (the same policy as release-review; keep
-   local only if the user asks). Do not commit unrelated changes; run `git status --short`
-   first.
-8. **Report and stop.** Present the report (below) to the user with the IPD and run-
-   record paths, and ask them to review and approve (optionally via `plan-review`)
-   before execution. Do not execute.
+7. **Commit** the IPD, and NEVER push (commit-only; no remote changes). The IPD is a committed proposal. The run record in `workflow-artifacts/` is local-only working material (gitignored by default; do not commit or force-add it). Do not commit unrelated changes; run `git status --short` first.
+
+8. **Report and stop.** Present the report (below) to the user, ending with the shared
+   closing report (`templates/closing-report.md`): the artifact paths CREATED (the IPD and
+   the run record), or - if the assessment proposed no IPD - that NONE was created and WHY,
+   plus the next steps. Ask them to review and approve (optionally via `plan-review`) before
+   execution. Do not execute.
 
 ---
 
@@ -179,9 +179,9 @@ Use a timestamp run ID (`YYYYMMDD-HHMMSS`); the workflow name is the concern
 | `evidence.md` | What was inspected (files/paths/commands run) so the assessment is reproducible; note any content that was truncated/sampled. |
 | `ipd-link.md` | The path to the IPD this run wrote, and a one-line summary, so the run record and the plan cross-reference each other. |
 
-The `workflow-artifacts/` directory is a committed deliverable and is out of review
-scope (never assess it as if it were the project). Do not git-ignore it. Keep the run
-record local only if the user explicitly asks for local-only artifacts.
+The `workflow-artifacts/` directory contains local-only working material and is out of review
+scope (never assess it as if it were the project). It is gitignored by default; do not commit or force-add it.
+
 
 Distinction: the **IPD** (in the pending-plans dir) is the living proposal that moves
 through the approval/execution lifecycle; the **run record** (in `workflow-artifacts/`)
@@ -194,7 +194,6 @@ is the durable evidence and report of *this assessment run*.
 ```
 ## Assessment - <concern> <scope if narrowed>
 Verdict: <strong / adequate / needs work / at risk> for <concern>
-IPD written: <path>
 
 ### Top findings
 | ID | Severity | Remediation Risk | Persona | Finding |
@@ -206,8 +205,26 @@ IPD written: <path>
 ### Deferred (with reason)
 - <finding>: Remediation Risk <Medium-High|High> on <axis> because <reason>.
 
+### Artifacts and next steps (see templates/closing-report.md)
+Created:
+  IPD:        <path to the IPD in the pending-plans dir>
+  Run record: <path>   (or: not written (local-only / skipped / none))
+
 Next step: review the IPD (optionally run plan-review on it) and approve before
 execution. This workflow does not execute the plan.
+```
+
+If the assessment proposed NO IPD (the current state is adequate, or the user declined the
+write), present the not-created form of the closing report instead of `Created: IPD: ...`:
+
+```
+### Artifacts and next steps (see templates/closing-report.md)
+Created: none.
+Reason:  <assessed <concern> across <scope> and found nothing warranting a plan | the user
+         declined the write | aborted at <point>>.
+  Run record: <path>   (or: not written (...))
+
+Next step: <no action required; re-run after relevant changes | the specific follow-up>.
 ```
 
 Be rigorous and specific, cite evidence, and do not invent issues where there are
