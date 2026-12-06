@@ -3,7 +3,7 @@
 - Date: 2026-07-10
 - Related plan: `.agents/plans/pending/20260709-colspan-behavior-decisions.md` (executed by Gemini, commit `4554189`)
 - Author: opencode (its_direct/pt3-claude-opus-4.8-1m-us)
-- Status: FIX APPLIED to code + tests (working tree; not yet committed). This report documents what was wrong and what changed.
+- Status: executed (FIX APPLIED to code + tests (working tree; not yet committed)). This report documents what was wrong and what changed.
 
 ## Summary
 
