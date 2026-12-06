@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **256-color and truecolor support everywhere a color is accepted.** In addition to the named
+  colors (`red`, `bright_black`, ...), any `fg`/`bg` value now accepts an xterm-256 index
+  (`110`, `"110"`, `"256:110"`, or `"color110"`), a hex triple (`"#aabbcc"` or the 3-digit
+  `"#abc"`), or an rgb triple (`"rgb(0,0,0)"` or the bare `"0,0,0"`). This applies to all
+  `set_*_style` methods, theme dictionaries, and the CLI color flags (`--header-bg-color 110`,
+  `--header-color '#000000'`, ...). Named colors are unchanged, and unrecognized values are
+  ignored exactly as before.
+
 ## [1.3.0] - 2026-07-19
 
 ### Changed

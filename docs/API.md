@@ -173,6 +173,17 @@ Locks specific cell boundaries protecting manual geometries.
 Vistab provides discrete coordinate styling enabling robust parameter modifications elegantly targeting boundaries.
 All color keywords map to CLI counterparts (`red`, `green`, `black`, `bright_black`, `none`).
 
+Any `fg`/`bg` value accepts one of four forms:
+
+- **Named color:** `red`, `bright_black`, ... (see `vistab show colors`).
+- **xterm-256 index:** `110`, `"110"`, `"256:110"`, or `"color110"`.
+- **Truecolor hex:** `"#aabbcc"` or the 3-digit shorthand `"#abc"`.
+- **Truecolor rgb:** `"rgb(0,0,0)"` or the bare `"0,0,0"`.
+
+Use `none` to remove a color. Unrecognized values are ignored (no style is emitted). For example
+`set_header_style(fg="#000000", bg="110", bold=True)` renders black text on an xterm-256
+background.
+
 ### `set_theme(theme: Union[str, dict])`
 Injects pre-configured algorithms logically matching Zebra-matrices. (Note: `apply_theme` is supported as a deprecated alias for backward compatibility).
 

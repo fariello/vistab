@@ -1144,5 +1144,71 @@ class TestEmptyTableDraw(unittest.TestCase):
         self.assertEqual(Vistab(header=False).add_row([None]).draw().splitlines(), expected)
 
 
+class TestColorResolution(unittest.TestCase):
+    """256-color and truecolor support in Vistab.resolve_color and style compilation."""
+
+    def test_named_colors_unchanged(self):
+        self.assertEqual(Vistab.resolve_color("blue", is_bg=False), "34")
+        self.assertEqual(Vistab.resolve_color("blue", is_bg=True), "44")
+        self.assertEqual(Vistab.resolve_color("bright_black", is_bg=True), "100")
+
+    def test_256_index_forms(self):
+        self.assertEqual(Vistab.resolve_color("110", is_bg=False), "38;5;110")
+        self.assertEqual(Vistab.resolve_color("110", is_bg=True), "48;5;110")
+        self.assertEqual(Vistab.resolve_color(110, is_bg=True), "48;5;110")
+        self.assertEqual(Vistab.resolve_color("256:75", is_bg=False), "38;5;75")
+        self.assertEqual(Vistab.resolve_color("color75", is_bg=True), "48;5;75")
+
+    def test_256_out_of_range_invalid(self):
+        self.assertIsNone(Vistab.resolve_color("256", is_bg=False))
+        self.assertIsNone(Vistab.resolve_color(256, is_bg=False))
+        self.assertIsNone(Vistab.resolve_color(-1, is_bg=False))
+
+    def test_hex_truecolor(self):
+        self.assertEqual(Vistab.resolve_color("#000000", is_bg=False), "38;2;0;0;0")
+        self.assertEqual(Vistab.resolve_color("#aabbcc", is_bg=True), "48;2;170;187;204")
+        # 3-digit shorthand expands each nibble.
+        self.assertEqual(Vistab.resolve_color("#abc", is_bg=False), "38;2;170;187;204")
+
+    def test_rgb_truecolor(self):
+        self.assertEqual(Vistab.resolve_color("rgb(0,0,0)", is_bg=False), "38;2;0;0;0")
+        self.assertEqual(Vistab.resolve_color("rgb(10, 20, 30)", is_bg=True), "48;2;10;20;30")
+        self.assertEqual(Vistab.resolve_color("1,2,3", is_bg=False), "38;2;1;2;3")
+
+    def test_invalid_inputs(self):
+        self.assertIsNone(Vistab.resolve_color(None))
+        self.assertIsNone(Vistab.resolve_color(""))
+        self.assertIsNone(Vistab.resolve_color("not-a-color"))
+        self.assertIsNone(Vistab.resolve_color("#12"))
+        self.assertIsNone(Vistab.resolve_color("rgb(300,0,0)", is_bg=False))
+        self.assertIsNone(Vistab.resolve_color("1,2", is_bg=False))
+
+    def test_compile_style_dict_uses_resolver(self):
+        t = Vistab()
+        d = t._compile_style_dict(fg="#000000", bg="110", bold=True)
+        self.assertEqual(d.get("fg"), "38;2;0;0;0")
+        self.assertEqual(d.get("bg"), "48;5;110")
+        self.assertEqual(d.get("bold"), "1")
+
+    def test_header_style_renders_256_in_output(self):
+        t = Vistab(header=["A", "B"]).add_row(["1", "2"])
+        t.set_header_style(fg="#000000", bg="110", bold=True)
+        out = t.draw()
+        self.assertIn("\033[48;5;110m", out)
+        self.assertIn("\033[38;2;0;0;0m", out)
+
+    def test_theme_dict_accepts_256_and_truecolor(self):
+        theme = {
+            "style": "none",
+            "header": {"fg": "#000000", "bg": "110", "bold": True},
+            "alt_rows": [{"bg": "236"}, {}],
+        }
+        t = Vistab(header=["A", "B"]).add_row(["1", "2"]).add_row(["3", "4"])
+        t.set_theme(theme)
+        out = t.draw()
+        self.assertIn("\033[48;5;110m", out)
+        self.assertIn("\033[48;5;236m", out)
+
+
 if __name__ == '__main__':
     unittest.main()

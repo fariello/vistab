@@ -60,7 +60,7 @@ The CLI lets you manage data layout, spacing, and wrapper constraints via standa
 ![Screenshot: Terminal output displaying an execution block utilizing formatting constraints and showing --no-header flags.](https://raw.githubusercontent.com/fariello/vistab/main/docs/assets/vistab-CLI-formatting.png)
 
 ### 5. Granular Color Targeting
-If predefined themes aren't enough, you can override coordinate elements using discrete color arguments (`red`, `blue`, `bright_black`, `none` to remove):
+If predefined themes aren't enough, you can override coordinate elements using discrete color arguments. Every color value accepts a named color (`red`, `blue`, `bright_black`; run `vistab show colors`), an xterm-256 index (`110`, `256:110`, or `color110`), a truecolor hex value (`#aabbcc` or `#abc`), or an rgb triple (`rgb(0,0,0)`), plus `none` to remove a color. For example `--header-bg-color 110 --header-color '#000000'`.
 - **`--border-color` / `--border-bg-color`**: Surrounding frame color.
 - **`--col0-bg-color`**: Target the first column data.
 - **`-l, --last-row-color` / `-A, --last-row-bg-color`**: Target the dynamic bottom offset (`-1`).

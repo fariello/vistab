@@ -1298,11 +1298,96 @@ class Vistab:
         self._max_cols = max_cols if max_cols > 0 else 0
         return self
 
+    @staticmethod
+    def resolve_color(value, is_bg: bool = False):
+        """Resolve a color specification into the numeric portion of an ANSI SGR code.
+
+        Accepts several input forms (named colors keep working unchanged):
+
+        - Named color: ``"blue"`` (looked up in :attr:`COLORS` / :attr:`BG_COLORS`).
+        - xterm-256 index: an int ``110``, a numeric string ``"110"``, or the
+          explicit forms ``"256:110"`` / ``"color110"``. Rendered as
+          ``38;5;N`` (fg) or ``48;5;N`` (bg).
+        - Truecolor hex: ``"#aabbcc"`` or ``"#abc"``.
+        - Truecolor rgb: ``"rgb(0,0,0)"`` or ``"0,0,0"``.
+
+        Args:
+            value: The color specification (``str`` or ``int``), or ``None``.
+            is_bg: When ``True``, produce a background code; otherwise foreground.
+
+        Returns:
+            The SGR numeric string (e.g. ``"34"``, ``"48;5;110"``,
+            ``"38;2;0;0;0"``), or ``None`` if ``value`` is empty/invalid.
+        """
+        if value is None or value == "":
+            return None
+
+        # Named colors (highest priority so a name like "black" never collides).
+        if isinstance(value, str):
+            table = Vistab.BG_COLORS if is_bg else Vistab.COLORS
+            if value in table:
+                return table[value]
+
+        base_256 = 48 if is_bg else 38
+        base_rgb = base_256  # 48;2;.. / 38;2;..
+
+        # Integer 256-color index (accept int or bare numeric string).
+        if isinstance(value, int):
+            if 0 <= value <= 255:
+                return f"{base_256};5;{value}"
+            return None
+
+        text = str(value).strip()
+
+        # Explicit 256 forms: "256:110" or "color110".
+        lowered = text.lower()
+        idx_str = None
+        if lowered.startswith("256:"):
+            idx_str = text[4:]
+        elif lowered.startswith("color") and text[5:].isdigit():
+            idx_str = text[5:]
+        elif text.isdigit():
+            idx_str = text
+        if idx_str is not None and idx_str.isdigit():
+            n = int(idx_str)
+            if 0 <= n <= 255:
+                return f"{base_256};5;{n}"
+            return None
+
+        # Truecolor hex: #rgb or #rrggbb.
+        if text.startswith("#"):
+            hexpart = text[1:]
+            if len(hexpart) == 3 and all(c in "0123456789abcdefABCDEF" for c in hexpart):
+                r, g, b = (int(c * 2, 16) for c in hexpart)
+                return f"{base_rgb};2;{r};{g};{b}"
+            if len(hexpart) == 6 and all(c in "0123456789abcdefABCDEF" for c in hexpart):
+                r = int(hexpart[0:2], 16)
+                g = int(hexpart[2:4], 16)
+                b = int(hexpart[4:6], 16)
+                return f"{base_rgb};2;{r};{g};{b}"
+            return None
+
+        # Truecolor rgb(): "rgb(r,g,b)" or bare "r,g,b".
+        rgb_body = text
+        if lowered.startswith("rgb(") and text.endswith(")"):
+            rgb_body = text[4:-1]
+        if "," in rgb_body:
+            parts = [p.strip() for p in rgb_body.split(",")]
+            if len(parts) == 3 and all(p.isdigit() for p in parts):
+                r, g, b = (int(p) for p in parts)
+                if all(0 <= c <= 255 for c in (r, g, b)):
+                    return f"{base_rgb};2;{r};{g};{b}"
+            return None
+
+        return None
+
     def _compile_style_dict(self, fg=None, bg=None, **kwargs):
         """Helper to safely compile dicts."""
         d = {}
-        if fg and fg in Vistab.COLORS: d["fg"] = Vistab.COLORS[fg]
-        if bg and bg in Vistab.BG_COLORS: d["bg"] = Vistab.BG_COLORS[bg]
+        fg_code = Vistab.resolve_color(fg, is_bg=False)
+        bg_code = Vistab.resolve_color(bg, is_bg=True)
+        if fg_code is not None: d["fg"] = fg_code
+        if bg_code is not None: d["bg"] = bg_code
         for style, val in kwargs.items():
             if val and style in Vistab.TEXT_STYLES:
                 d[style] = Vistab.TEXT_STYLES[style]
@@ -1405,8 +1490,10 @@ class Vistab:
         """Apply styles to the header row.
 
         Args:
-            fg (str): Foreground color (e.g. 'red').
-            bg (str): Background color (e.g. 'blue').
+            fg (str): Foreground color. Accepts a named color (e.g. 'red'), an xterm-256
+                index ('110', '256:110', or 'color110'), a hex value ('#aabbcc' or '#abc'),
+                or an rgb triple ('rgb(0,0,0)'). See :meth:`resolve_color`.
+            bg (str): Background color (same accepted forms as ``fg``).
             bold, faint, italic, underline, blink, reverse, strike (bool): Text styles.
         """
         self._header_style = self._compile_style_dict(fg, bg, bold=bold, faint=faint, italic=italic, underline=underline, blink=blink, reverse=reverse, strike=strike, **kwargs)
@@ -1594,10 +1681,10 @@ class Vistab:
         if is_abnormal and self._abnormal_style:
             fg, bg = self._abnormal_style
             if fg is not None:
-                fg_code = self.COLORS.get(fg)
+                fg_code = Vistab.resolve_color(fg, is_bg=False)
                 if fg_code: active["fg"] = fg_code
             if bg is not None:
-                bg_code = self.BG_COLORS.get(bg)
+                bg_code = Vistab.resolve_color(bg, is_bg=True)
                 if bg_code: active["bg"] = bg_code
 
         if not active:
@@ -4010,7 +4097,7 @@ def main():
     visual_grp.add_argument("--no-color", action="store_true", help=b_help("Disable all color/style output (also honors the NO_COLOR env var)"))
     visual_grp.add_argument("--no-bidi", action="store_true", help=b_help("Disable RTL bidi isolation (use if your terminal ignores Unicode LTR isolates)"))
 
-    color_grp = parser.add_argument_group("Coordinate-Based Targeting (Colors)")
+    color_grp = parser.add_argument_group("Coordinate-Based Targeting (Colors)", "Each COLOR accepts a named color (e.g. 'red', 'bright_black'; see 'vistab show colors'), an xterm-256 index ('110', '256:110', or 'color110'), a hex value ('#aabbcc' or '#abc'), or an rgb triple ('rgb(0,0,0)'). Use 'none' to remove a color.")
     color_grp.add_argument("--mark-abnormal", type=str, metavar="COLOR", help=a_help("Highlight skipped strings mutated."))
     color_grp.add_argument("-b", "--border-color", type=str, metavar="COLOR", help=c_help("Override table outer border color"))
     color_grp.add_argument("-f", "--header-color", type=str, metavar="COLOR", help=c_help("Override header row color"))
@@ -4061,14 +4148,14 @@ def main():
 
     for color_arg in ['border_color', 'header_color', 'row0_color', 'even_row_color', 'odd_row_color', 'even_col_color', 'odd_col_color', 'last_row_color', 'last_col_color']:
         val = getattr(args, color_arg, None)
-        if val and val.lower() != "none" and val not in Vistab.COLORS:
-            print(f"\n\033[1;31m[ERROR]\033[0m Foreground color '{val}' is not a valid color. You may also use 'none' to remove colors.", file=sys.stderr)
+        if val and val.lower() != "none" and Vistab.resolve_color(val, is_bg=False) is None:
+            print(f"\n\033[1;31m[ERROR]\033[0m Foreground color '{val}' is not a valid color. Use a named color, a 256-color index (e.g. '110' or '256:110'), hex ('#aabbcc'), or 'rgb(r,g,b)'. You may also use 'none' to remove colors.", file=sys.stderr)
             sys.exit(1)
 
     for color_arg in ['border_bg_color', 'header_bg_color', 'row0_bg_color', 'even_row_bg_color', 'odd_row_bg_color', 'even_col_bg_color', 'odd_col_bg_color', 'last_row_bg_color', 'last_col_bg_color', 'table_bg_color']:
         val = getattr(args, color_arg, None)
-        if val and val.lower() != "none" and val not in Vistab.BG_COLORS:
-            print(f"\n\033[1;31m[ERROR]\033[0m Background color '{val}' is not a valid background color. You may also use 'none'.", file=sys.stderr)
+        if val and val.lower() != "none" and Vistab.resolve_color(val, is_bg=True) is None:
+            print(f"\n\033[1;31m[ERROR]\033[0m Background color '{val}' is not a valid background color. Use a named color, a 256-color index (e.g. '110' or '256:110'), hex ('#aabbcc'), or 'rgb(r,g,b)'. You may also use 'none'.", file=sys.stderr)
             sys.exit(1)
 
     if args.show_config:
@@ -4377,8 +4464,11 @@ def main():
 
                 def _rev(d):
                     o = {}
-                    if "fg" in d: o["fg"] = rev_fg.get(d["fg"])
-                    if "bg" in d: o["bg"] = rev_bg.get(d["bg"])
+                    # Fall back to the raw SGR code when it isn't a named color
+                    # (e.g. a 256-color index or truecolor value). resolve_color
+                    # round-trips such raw codes, so exported themes stay valid.
+                    if "fg" in d: o["fg"] = rev_fg.get(d["fg"], d["fg"])
+                    if "bg" in d: o["bg"] = rev_bg.get(d["bg"], d["bg"])
                     for k, v in d.items():
                         if k not in ["fg", "bg"] and v in rev_st: o[rev_st[v]] = True
                     return o

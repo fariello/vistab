@@ -406,6 +406,17 @@ vistab show colors
 ```
 ![Defined Colors](https://raw.githubusercontent.com/fariello/vistab/v1.3.0/docs/assets/vistab-demo-colors.png)
 
+Beyond the named palette, every `fg`/`bg` value (in the API and on the CLI) also accepts an
+xterm-256 index (`110`, `256:110`, or `color110`), a truecolor hex value (`#aabbcc` or the
+3-digit `#abc`), or an rgb triple (`rgb(0,0,0)`). Use `none` to remove a color. For example:
+
+```python
+table.set_header_style(fg="#000000", bg="110", bold=True)  # black on an xterm-256 background
+```
+```bash
+vistab data.csv --header-bg-color 110 --header-color '#000000'
+```
+
 ## ANSI Color Layout Support
 
 A major benchmark advantage of `vistab` is native, invisible terminal styling support. Common ASCII libraries frequently break their visual wrapper alignments when raw terminal colors are embedded because they incorrectly count invisible geometry bytes.
